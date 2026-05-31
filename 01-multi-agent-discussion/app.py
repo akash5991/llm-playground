@@ -51,6 +51,10 @@ for message in st.session_state.messages:
 if "debate_done" not in st.session_state:
     st.session_state.debate_done = False
 
+if not openai_api_key:
+    st.warning("Please enter your API key in the sidebar to start.")
+    st.stop()
+
 if not st.session_state.debate_done and st.button("Start Debate"):
     for turn in range(5):
         history = build_history(st.session_state.messages, "for")
