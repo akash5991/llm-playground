@@ -6,11 +6,6 @@ openai_api_key = st.sidebar.text_input("OpenAI API Key", type="password")
 topic = "eating with bare hands without spoon"
 
 
-client = openai.OpenAI(
-    api_key=openai_api_key, base_url="https://api.groq.com/openai/v1"
-)
-
-
 def build_history(messages, side):
     history = []
     for msg in messages:
@@ -55,18 +50,27 @@ if not openai_api_key:
     st.warning("Please enter your API key in the sidebar to start.")
     st.stop()
 
+client = openai.OpenAI(
+    api_key=openai_api_key, base_url="https://api.groq.com/openai/v1"
+)
+
 if not st.session_state.debate_done and st.button("Start Debate"):
-    for turn in range(5):
-        history = build_history(st.session_state.messages, "for")
-        response = generate_response("for", history)
-        st.session_state.messages.append({"content": response, "side": "for"})
-        with st.chat_message("Agent FOR"):
-            st.markdown(response)
+    try:
+        for turn in range(5):
+            history = build_history(st.session_state.messages, "for")
+            response = generate_response("for", history)
+            st.session_state.messages.append({"content": response, "side": "for"})
+            with st.chat_message("Agent FOR"):
+                st.markdown(response)
 
-        history = build_history(st.session_state.messages, "against")
-        response = generate_response("against", history)
-        st.session_state.messages.append({"content": response, "side": "against"})
-        with st.chat_message("Agent AGAINST"):
-            st.markdown(response)
+            history = build_history(st.session_state.messages, "against")
+            response = generate_response("against", history)
+            st.session_state.messages.append({"content": response, "side": "against"})
+            with st.chat_message("Agent AGAINST"):
+                st.markdown(response)
 
-    st.session_state.debate_done = True
+        st.session_state.debate_done = True
+    except openai.AuthenticationError:
+        st.error("Invalid API key. Please check your key and try again.")
+    except openai.APIError as e:
+        st.error(f"API error: {e}")
