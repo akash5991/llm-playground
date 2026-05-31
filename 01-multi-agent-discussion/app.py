@@ -3,18 +3,39 @@ import streamlit as st
 
 openai_api_key = st.sidebar.text_input("OpenAI API Key", type="password")
 
-system_prompt = "You are in a debate about the topic eating with bare hands without spoon. You will be taking {} side of the debate."
+topic = "eating with bare hands without spoon"
+
 
 client = openai.OpenAI(
     api_key=openai_api_key, base_url="https://api.groq.com/openai/v1"
 )
 
+
+def build_history(messages, side):
+    history = []
+    for msg in messages:
+        if msg["side"] == "moderator":
+            history.append({"role": "user", "content": msg["content"]})
+        elif msg["side"] == side:
+            history.append({"role": "assistant", "content": msg["content"]})
+        else:
+            history.append({"role": "user", "content": msg["content"]})
+    return history
+
+
 # Initialize chat history
+
 if "messages" not in st.session_state:
-    st.session_state.messages = []
+    st.session_state.messages = [
+        {
+            "content": f"Begin the debate about: {topic}. Make your opening argument in 2-3 sentences.",
+            "side": "moderator",
+        }
+    ]
 
 
-def generate_response(system_prompt, history):
+def generate_response(side, history):
+    system_prompt = f"You are in a debate about the topic {topic} . You will be taking {side} side of the debate."
     response = client.chat.completions.create(
         model="llama-3.3-70b-versatile",
         messages=[{"role": "system", "content": system_prompt}] + history,
@@ -23,25 +44,19 @@ def generate_response(system_prompt, history):
 
 
 for message in st.session_state.messages:
-    with st.chat_message(message["role"]):
+    with st.chat_message(message["side"]):
         st.markdown(message["content"])
 
 
 for turn in range(5):
-    with st.chat_message("agent A"):
-        response = generate_response(
-            system_prompt.format("for"), st.session_state.messages
-        )
+    history = build_history(st.session_state.messages, "for")
+    response = generate_response("for", history)
+    st.session_state.messages.append({"content": response, "side": "for"})
+    with st.chat_message("Agent FOR"):
         st.markdown(response)
-    st.session_state.messages.append(
-        {"role": "user", "content": "Agent FOR: {response}"}
-    )
 
-    with st.chat_message("agent B"):
-        response = generate_response(
-            system_prompt.format("against"), st.session_state.messages
-        )
+    history = build_history(st.session_state.messages, "against")
+    response = generate_response("against", history)
+    st.session_state.messages.append({"content": response, "side": "against"})
+    with st.chat_message("Agent AGAINST"):
         st.markdown(response)
-    st.session_state.messages.append(
-        {"role": "user", "content": "Agent AGAINST: {response}"}
-    )
