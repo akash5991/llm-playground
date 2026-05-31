@@ -48,15 +48,21 @@ for message in st.session_state.messages:
         st.markdown(message["content"])
 
 
-for turn in range(5):
-    history = build_history(st.session_state.messages, "for")
-    response = generate_response("for", history)
-    st.session_state.messages.append({"content": response, "side": "for"})
-    with st.chat_message("Agent FOR"):
-        st.markdown(response)
+if "debate_done" not in st.session_state:
+    st.session_state.debate_done = False
 
-    history = build_history(st.session_state.messages, "against")
-    response = generate_response("against", history)
-    st.session_state.messages.append({"content": response, "side": "against"})
-    with st.chat_message("Agent AGAINST"):
-        st.markdown(response)
+if not st.session_state.debate_done and st.button("Start Debate"):
+    for turn in range(5):
+        history = build_history(st.session_state.messages, "for")
+        response = generate_response("for", history)
+        st.session_state.messages.append({"content": response, "side": "for"})
+        with st.chat_message("Agent FOR"):
+            st.markdown(response)
+
+        history = build_history(st.session_state.messages, "against")
+        response = generate_response("against", history)
+        st.session_state.messages.append({"content": response, "side": "against"})
+        with st.chat_message("Agent AGAINST"):
+            st.markdown(response)
+
+    st.session_state.debate_done = True
