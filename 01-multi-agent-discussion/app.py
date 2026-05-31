@@ -14,7 +14,7 @@ def build_history(messages, side):
         elif msg["side"] == side:
             history.append({"role": "assistant", "content": msg["content"]})
         else:
-            history.append({"role": "user", "content": msg["content"]})
+            history.append({"role": "user", "content": f"Opponent: {msg['content']}"})
     return history
 
 
